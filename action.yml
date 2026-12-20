@@ -1,0 +1,74 @@
+name: QR Preflight by VividQR
+description: Check QR codes, print quality and duplicate URLs in images, PDFs and videos with qrcheck.
+branding:
+  icon: camera
+  color: blue
+inputs:
+  path:
+    description: Local file or directory to scan
+    required: true
+  report:
+    description: Optional new HTML or JSON report path
+    required: false
+    default: ''
+  interval:
+    description: Video sampling interval in seconds
+    required: false
+    default: ''
+  check-links:
+    description: Send requests to decoded HTTP URLs (trusted inputs only)
+    required: false
+    default: 'false'
+  version:
+    description: Latest stable release or a tag such as v1.2.3
+    required: false
+    default: latest
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        QR_PATH: ${{ inputs.path }}
+        QR_REPORT: ${{ inputs.report }}
+        QR_INTERVAL: ${{ inputs.interval }}
+        QR_LINKS: ${{ inputs.check-links }}
+        QR_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          Linux/X64) target=x86_64-unknown-linux-gnu ;;
+          Linux/ARM64) target=aarch64-unknown-linux-gnu ;;
+          macOS/X64) target=x86_64-apple-darwin ;;
+          macOS/ARM64) target=aarch64-apple-darwin ;;
+          *) echo "Unsupported runner"; exit 2 ;;
+        esac
+        [[ -n "$QR_PATH" ]] || { echo "Path is required"; exit 2; }
+        case "$QR_LINKS" in true|false) ;; *) echo "Invalid check-links"; exit 2 ;; esac
+        if [[ "$QR_VERSION" == latest ]]; then
+          base=https://github.com/slawekradzyminski/qrcheck/releases/latest/download
+        elif [[ "$QR_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          base="https://github.com/slawekradzyminski/qrcheck/releases/download/$QR_VERSION"
+        else
+          echo "Invalid release version"; exit 2
+        fi
+        dir=$(mktemp -d "${RUNNER_TEMP}/qrcheck.XXXXXX")
+        trap 'rm -rf "$dir"' EXIT
+        archive="qrcheck-${target}.tar.gz"
+        curl -fsSL --retry 3 "$base/$archive" -o "$dir/$archive"
+        curl -fsSL --retry 3 "$base/SHA256SUMS" -o "$dir/SHA256SUMS"
+        expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name {print $1}' "$dir/SHA256SUMS")
+        [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]] || { echo "Missing or invalid checksum"; exit 2; }
+        if command -v sha256sum >/dev/null; then
+          actual=$(sha256sum "$dir/$archive")
+        else
+          actual=$(shasum -a 256 "$dir/$archive")
+        fi
+        [[ "${actual%% *}" == "$expected" ]] || { echo "Checksum mismatch"; exit 2; }
+        tar -xzf "$dir/$archive" -C "$dir"
+        # Prefix relative paths so a leading dash cannot become an option.
+        [[ "$QR_PATH" == /* ]] || QR_PATH="./$QR_PATH"
+        set -- "$QR_PATH"
+        [[ -z "$QR_REPORT" ]] || set -- "$@" "--report=$QR_REPORT"
+        [[ -z "$QR_INTERVAL" ]] || set -- "$@" "--interval=$QR_INTERVAL"
+        [[ "$QR_LINKS" != true ]] || set -- "$@" --check-links
+        "$dir/qrcheck" "$@"

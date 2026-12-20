@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: slawekradzyminski/qrcheck
+          path: upstream
+      - uses: ./
+        with:
+          path: upstream/tests/fixtures/static-clean.png
+          report: qr-report.html
+      - name: Verify report
+        shell: bash
+        run: test -s qr-report.html
