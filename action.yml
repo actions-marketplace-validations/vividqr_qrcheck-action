@@ -45,9 +45,9 @@ runs:
         [[ -n "$QR_PATH" ]] || { echo "Path is required"; exit 2; }
         case "$QR_LINKS" in true|false) ;; *) echo "Invalid check-links"; exit 2 ;; esac
         if [[ "$QR_VERSION" == latest ]]; then
-          base=https://github.com/slawekradzyminski/qrcheck/releases/latest/download
+          base=https://github.com/vividqr/qrcheck/releases/latest/download
         elif [[ "$QR_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          base="https://github.com/slawekradzyminski/qrcheck/releases/download/$QR_VERSION"
+          base="https://github.com/vividqr/qrcheck/releases/download/$QR_VERSION"
         else
           echo "Invalid release version"; exit 2
         fi

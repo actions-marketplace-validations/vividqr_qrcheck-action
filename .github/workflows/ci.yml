@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          repository: slawekradzyminski/qrcheck
+          repository: vividqr/qrcheck
           path: upstream
       - uses: ./
         with:

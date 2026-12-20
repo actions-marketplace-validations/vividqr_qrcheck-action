@@ -1,13 +1,13 @@
 # QR Preflight by VividQR
 
-Scan local artwork with [qrcheck](https://github.com/slawekradzyminski/qrcheck) on Linux and macOS GitHub runners. The action downloads the selected release and verifies its archive against the release's SHA256SUMS file.
+Scan local artwork with [qrcheck](https://github.com/vividqr/qrcheck) on Linux and macOS GitHub runners. The action downloads the selected release and verifies its archive against the release's SHA256SUMS file.
 
 ## Usage
 
 After checking out your repository, add the action to a job. To pin the scanner separately, set the version input.
 
 ```yaml
-- uses: slawekradzyminski/qrcheck-action@v1.0.0
+- uses: vividqr/qrcheck-action@v1.0.1
   with:
     path: artwork/flyer.png
     report: qr-report.html
