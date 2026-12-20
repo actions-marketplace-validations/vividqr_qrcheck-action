@@ -1,0 +1,37 @@
+name: Sync scanner summary
+on:
+  schedule:
+    - cron: '39 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  summary:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Refresh the opening sentence from the scanner README
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, urllib.request
+          url = 'https://raw.githubusercontent.com/vividqr/qrcheck/main/README.md'
+          with urllib.request.urlopen(url, timeout=30) as response:
+              source = response.read().decode()
+          intro = next(p for p in source.split('\n\n') if p and p[0].isalpha())
+          lead = intro.split('. ', 1)[0].rstrip('.') + '.'
+          if not re.fullmatch(r'[A-Za-z0-9 ,_-]{1,120}\.', lead):
+              raise SystemExit('Review new lead manually')
+          readme = Path('README.md')
+          title, previous, rest = readme.read_text().split('\n\n', 2)
+          if not title.startswith('# ') or '\n' in previous:
+              raise SystemExit('Unexpected README structure')
+          readme.write_text('\n\n'.join((title, lead, rest)))
+          PY
+          if ! git diff --quiet -- README.md; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add README.md
+            git commit -m 'Refresh qrcheck introduction'
+            git push
+          fi
